@@ -74,23 +74,16 @@ boot.pval <- function(boot_res,
     if(!(alternative %in% c("two.sided", "less", "greater"))) {
       stop('alternative must be either "two.sided", "less" or "greater"')
     }
-    if(alternative == "two.sided") {
-      alpha <- alpha_seq[which.min(theta_null >= bounds[,1] & theta_null <= bounds[,2])]
-    }
-    if(alternative == "greater") {
-      if(sum(theta_null < bounds[,1]) == 0)
-      { alpha <- 1 } else
-      {
-        alpha <- alpha_seq[which.min(theta_null >= bounds[,1])]/2
-      }
-
-    }
-    if(alternative == "less") {
-      if(sum(theta_null > bounds[,2]) == 0)
-      { alpha <- 1 } else
-      {
-        alpha <- alpha_seq[which.min(theta_null <= bounds[,2])]/2
-      }
+    in_ci <- switch(alternative,
+                    two.sided = theta_null >= bounds[, 1] & theta_null <= bounds[, 2],
+                    greater = theta_null >= bounds[, 1],
+                    less = theta_null <= bounds[, 2])
+    if(all(is.na(in_ci))) {
+      alpha <- NA_real_
+    } else if(all(in_ci, na.rm = TRUE)) {
+      alpha <- 1
+    } else {
+      alpha <- alpha_seq[which.min(in_ci)] / ifelse(alternative == "two.sided", 1, 2)
     }
 
   # Return the p-value:

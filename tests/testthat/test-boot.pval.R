@@ -63,3 +63,29 @@ test_that("boot.pval stud type works with a studentized boot object", {
   expect_gte(result, 0)
   expect_lte(result, 1)
 })
+
+test_that("boot.pval returns 1 when theta_null stays in all CIs", {
+  test_df <- data.frame(x = c(rep(-1, 3), rep(0, 14), rep(1, 3)))
+  statistic <- function(data, indices) mean(data$x[indices])
+  set.seed(24601)
+  boot_res <- boot(test_df, statistic, R = 1000)
+
+  for (type in c("perc", "basic")) {
+    expect_equal(boot.pval(boot_res, type = type, theta_null = 0), 1)
+    expect_equal(
+      boot.pval(boot_res, type = type, theta_null = 0, alternative = "greater"),
+      1
+    )
+    expect_equal(
+      boot.pval(boot_res, type = type, theta_null = 0, alternative = "less"),
+      1
+    )
+  }
+
+  const_df <- data.frame(x = rep(0, 10))
+  const_boot <- boot(const_df, statistic, R = 99)
+  for (type in c("norm", "basic", "perc")) {
+    expect_equal(boot.pval(const_boot, type = type, theta_null = 0), 1)
+    expect_equal(boot.pval(const_boot, type = type, theta_null = 1), 1 / 99)
+  }
+})
